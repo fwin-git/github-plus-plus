@@ -90,3 +90,12 @@ test('trial plan for firefox without a known binary omits --firefox', () => {
   const plan = buildPlan(firefox, { distPath: DIST, mode: 'trial', tmpDir: TMP, platform: 'darwin' });
   assert.deepEqual(plan.args, ['run', '--source-dir', DIST, '--start-url', DEMO_URL]);
 });
+
+test('guided Firefox XPI install opens the Add-ons Manager, not temporary debugging', () => {
+  const firefox = { id: 'firefox', name: 'Firefox', family: 'firefox', bin: '/bin/firefox' };
+  const path = '/repo with spaces/artifacts/local.xpi';
+  const plan = buildPlan(firefox, { mode: 'guided', xpiPath: path, platform: 'darwin' });
+  assert.deepEqual(plan.args, ['about:addons']);
+  assert.equal(plan.clipboard, path);
+  assert.match(plan.steps.join(' '), /Install Add-on From File/i);
+});

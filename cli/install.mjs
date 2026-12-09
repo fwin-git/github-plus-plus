@@ -40,6 +40,7 @@ Usage: node cli/install.mjs [options]
 
   --browser <id>   chrome | brave | edge | chromium | firefox
   --trial          launch a throwaway session with the extension pre-loaded
+  --xpi <file>     guide permanent Firefox install of an existing signed XPI
   --list           list detected browsers and exit
   --dry-run        print the launch plan without executing anything
   --help           this text
@@ -70,8 +71,17 @@ function copyToClipboard(text) {
 }
 
 async function main() {
-  // 1. Make sure dist/ exists.
-  if (!existsSync(join(distPath, 'manifest.json')) || !existsSync(join(root, 'dist-firefox/manifest.json'))) {
+  const xpiPath = has('--xpi') && valueOf('--xpi') ? resolve(valueOf('--xpi')) : null;
+  if (has('--xpi') && (!xpiPath || !/\.xpi$/i.test(xpiPath) || !existsSync(xpiPath))) {
+    throw new Error('--xpi expects the path to an existing Mozilla-signed .xpi.');
+  }
+  if (xpiPath && (has('--trial') || (valueOf('--browser') && valueOf('--browser') !== 'firefox'))) {
+    throw new Error('--xpi is for guided Firefox installs, not trials or Chromium browsers.');
+  }
+
+  // An existing XPI doesn't require a local build.
+  if (!xpiPath && !has('--dry-run') && !has('--list') &&
+      (!existsSync(join(distPath, 'manifest.json')) || !existsSync(join(root, 'dist-firefox/manifest.json')))) {
     console.log(dim('dist/ not built yet — running build…'));
     const r = spawnSync(process.execPath, [join(root, 'build.mjs')], { stdio: 'inherit' });
     if (r.status !== 0) {
@@ -87,16 +97,20 @@ async function main() {
     for (const b of detected) console.log(`${b.id.padEnd(9)} ${b.name}  ${dim(b.bin)}`);
     return;
   }
+  if (xpiPath && !detected.some(b => b.id === 'firefox')) {
+    console.log(`Open about:addons in Firefox or Zen and choose Install Add-on From File → ${xpiPath}`);
+    return;
+  }
   if (!detected.length) {
     console.log(`No supported browser found automatically. Manual install:
   Chrome-family: open chrome://extensions, enable Developer mode, "Load unpacked" → ${distPath}
-  Firefox:       open about:debugging#/runtime/this-firefox, "Load Temporary Add-on…" → ${distPath}/manifest.json`);
+  Firefox:       open about:debugging#/runtime/this-firefox, "Load Temporary Add-on…" → ${join(root, 'dist-firefox', 'manifest.json')}`);
     process.exit(1);
   }
 
   // 3. Pick browser + mode.
-  let browser = detected.find((b) => b.id === valueOf('--browser'));
-  let mode = has('--trial') ? 'trial' : valueOf('--browser') ? 'guided' : null;
+  let browser = detected.find((b) => b.id === (xpiPath ? 'firefox' : valueOf('--browser')));
+  let mode = has('--trial') ? 'trial' : (xpiPath || valueOf('--browser')) ? 'guided' : null;
   if (!browser || mode === null) {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
     if (!browser) {
@@ -117,7 +131,7 @@ async function main() {
 
   // 4. Build and execute the plan.
   const tmpDir = mode === 'trial' ? await mkdtemp(join(tmpdir(), 'gdt-trial-')) : null;
-  const plan = buildPlan(browser, { distPath: browser.id === 'firefox' ? join(root, 'dist-firefox') : distPath, mode, tmpDir, platform: process.platform });
+  const plan = buildPlan(browser, { distPath: browser.id === 'firefox' ? join(root, 'dist-firefox') : distPath, mode, tmpDir, platform: process.platform, xpiPath });
 
   if (has('--dry-run')) {
     console.log(bold(`\nPlan for ${browser.name} (${mode}):`));

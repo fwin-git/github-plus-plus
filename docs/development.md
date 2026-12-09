@@ -14,7 +14,9 @@ npm install
 npm test           # unit tests (node:test) for all pure logic
 npm run test:browser # PR and Docs integration tests in temporary headless Chrome
 npm run build      # bundle to dist/ (Chrome) and dist-firefox/ (Firefox)
-npm run zip        # build + store zips in artifacts/
+npm run zip        # build unsigned Chrome and Firefox zips in artifacts/
+npm run package:firefox # Firefox ZIP and its matching Mozilla review source ZIP
+npm run sign:firefox    # submit for unlisted signing using local Mozilla credentials
 npm run watch      # rebuild bundles on change
 npm run media      # regenerate the README screenshots from local example data
 npm run icons      # regenerate icons (deterministic, dependency-free)
@@ -38,13 +40,22 @@ Every push and pull request runs the **CI** workflow (`.github/workflows/ci.yml`
 
 ## Releases
 
-The **Release** workflow (`.github/workflows/release.yml`) builds the Chrome and Firefox zips, generates change notes from the commits since the previous tag, and publishes a GitHub Release with the zips attached. Two ways to cut one:
+The **Release** workflow (`.github/workflows/release.yml`) builds the Chrome and Firefox zips, generates change notes from the commits since the previous tag, and creates a GitHub Release draft with the packages attached. Two ways to cut one:
 
 - **Tag push** — bump `version` in `manifest.json` and `package.json`, commit, then:
   ```bash
   git tag v0.2.1 && git push origin v0.2.1
   ```
-  The workflow verifies the tag matches the manifest version, then builds and publishes.
-- **Manual dispatch** — **Actions → Release → Run workflow**, enter a version (e.g. `0.2.1`). It bumps the version files, commits, tags, builds, and publishes in one go.
+  The workflow verifies the tag matches the manifest version, then builds and creates the draft.
+- **Manual dispatch** — **Actions → Release → Run workflow**, enter a version (e.g. `0.2.1`). It bumps the version files, commits, tags, builds, and creates the draft.
 
-Grab the attached zip from any release and load it — see [[Installation Guide]].
+Before publishing the draft, submit the unsigned Firefox ZIP and its matching
+source ZIP to Mozilla for unlisted signing, or run `npm run sign:firefox` from
+the same release commit if you have signing access. Attach the returned
+Mozilla-signed file as `github-plus-plus-firefox-v<version>.xpi`. Install that
+file in a disposable Firefox profile and restart to verify it stays installed.
+Check GitHub Docs and a PR with test/source counts. Repeat the install check
+on a supported Zen build before claiming Zen support.
+
+GitHub Releases distributes the signed file; updates are manual. The unsigned
+ZIP remains for temporary testing. See [[Installation Guide]].

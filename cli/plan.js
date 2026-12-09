@@ -6,7 +6,7 @@
 // showcase the viewer (frontmatter, wiki links, pinned section, search).
 export const DEMO_URL = 'https://github.com/fwin-git/github-plus-plus';
 
-export function buildPlan(browser, { distPath, mode, tmpDir, platform }) {
+export function buildPlan(browser, { distPath, mode, tmpDir, platform, xpiPath }) {
   if (mode === 'trial') {
     if (browser.family === 'chromium') {
       return {
@@ -42,7 +42,21 @@ export function buildPlan(browser, { distPath, mode, tmpDir, platform }) {
     };
   }
 
-  // guided permanent(ish) install
+  if (browser.family === 'firefox' && xpiPath) {
+    return {
+      kind: 'spawn',
+      bin: browser.bin,
+      args: ['about:addons'],
+      clipboard: xpiPath,
+      steps: [
+        'Open the gear menu in Add-ons Manager and choose “Install Add-on From File…”.',
+        'Select the Mozilla-signed XPI and confirm installation. It stays installed after restart.',
+      ],
+      note: null,
+    };
+  }
+
+  // Guided unpacked/temporary install
   if (browser.family === 'firefox') {
     return {
       kind: 'spawn',
@@ -52,8 +66,8 @@ export function buildPlan(browser, { distPath, mode, tmpDir, platform }) {
       steps: [
         'Firefox opens about:debugging → "This Firefox".',
         'Click "Load Temporary Add-on…".',
-        `Select dist/manifest.json — the full path is in your clipboard${platform === 'darwin' ? ' (press ⌘⇧G in the file dialog and paste)' : ''}.`,
-        'Note: Firefox removes temporary add-ons on restart. For a permanent install, submit the zip from artifacts/ to addons.mozilla.org (self-distribution is fine).',
+        `Select dist-firefox/manifest.json — the full path is in your clipboard${platform === 'darwin' ? ' (press ⌘⇧G in the file dialog and paste)' : ''}.`,
+        'Note: Firefox removes temporary add-ons on restart. For a permanent local install, use npm run sign:firefox, then pass the signed XPI using --xpi.',
       ],
       note: null,
     };
