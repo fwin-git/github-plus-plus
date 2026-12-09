@@ -35,16 +35,52 @@ npm run install-ext -- --dry-run             # print the plan, run nothing
 
 The extension persists across restarts.
 
-## Manual: Firefox and Zen
+## Permanent Firefox and Zen from source
 
-1. Open `about:debugging#/runtime/this-firefox`
-2. Click **Load Temporary Add-on…**
-3. Select `dist-firefox/manifest.json`
+Normal Firefox requires Mozilla to sign a local build, even if you only install
+it on your own computer. Signing is unlisted and does not create a public
+AMO listing. A signed build needs Firefox 140 or a compatible Zen release.
+Keep the existing Gecko ID so signed updates are recognized as the same add-on.
 
-> [!WARNING]
-> Firefox removes temporary add-ons every time it quits — that is a Firefox rule for unsigned extensions. Reload it the same way after a restart, or make it permanent:
+1. Run `npm ci`, then `npm run package:firefox` (requires Git and `zip` on PATH).
+2. On [Mozilla's Developer Hub](https://addons.mozilla.org/developers/), submit
+   the Firefox ZIP from `artifacts/` for **self-distribution** and attach the
+   matching `-source.zip` for review. Download the signed XPI when it is ready.
+3. In Firefox or Zen, open `about:addons`, select **Install Add-on From File…**
+   in the gear menu, then choose the signed XPI. Don't unzip it.
+   In Firefox, `npm run install-ext -- --xpi /path/to/signed.xpi` also guides
+   this step.
 
-For a permanent Firefox install, submit `artifacts/github-plus-plus-firefox-v*.zip` to [addons.mozilla.org](https://addons.mozilla.org/developers/) — choose *self-distribution* to get a signed `.xpi` back without a public listing, then install that file. Firefox ≥ 121.
+Once you have signing access to the add-on, the CLI can do step 2. Set
+`WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` in your local shell (don't commit
+them), then run:
+
+```sh
+npm run sign:firefox -- --version 0.3.0.1
+```
+
+This submits an unlisted build to Mozilla and saves the signed XPI under
+`artifacts/` when approved. Use a new version for each changed submission
+and choose one above the version already installed. Leave off `--version` to
+use the repo's manifest version, as for a release. Local version overrides
+do not modify the source manifest or Chromium builds. If approval takes
+longer than the command waits, get the signed file from Developer Hub rather
+than submitting the same version again. New build inputs under `src/` or
+`icons/` must be tracked by Git before packaging, so the review archive
+can reproduce them.
+
+If replacing a temporary build, export any staged drafts while it is still
+loaded and note your Confluence attachments. Removing an add-on can remove
+its local storage. Same-ID migration from a temporary build has not been
+verified; use a disposable profile to check it first.
+
+## Temporary Firefox and Zen testing
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on…**.
+3. Select `dist-firefox/manifest.json`.
+
+A temporary add-on is removed when the browser closes.
 
 ## After installing
 

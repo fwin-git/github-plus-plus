@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to release, e.g. 0.1.1 (bumps manifest + package.json, tags, and publishes)'
+        description: 'Version to release, e.g. 0.1.1 (bumps manifest + package.json, tags, and drafts a release)'
         required: true
 
 permissions:
@@ -72,6 +72,9 @@ jobs:
       - name: Build store zips
         run: npm run zip
 
+      - name: Prepare Firefox binary and matching Mozilla review sources
+        run: npm run package:firefox
+
       - name: Generate release notes
         run: |
           CUR="${{ steps.ver.outputs.tag }}"
@@ -86,7 +89,8 @@ jobs:
             echo
             echo "### Install"
             echo "- **Chrome / Brave / Edge / Chromium** — download \`github-plus-plus-chrome-$CUR.zip\`, unzip it, open \`chrome://extensions\`, enable Developer mode, and **Load unpacked** → the unzipped folder."
-            echo "- **Firefox** — download \`github-plus-plus-firefox-$CUR.zip\`, open \`about:debugging#/runtime/this-firefox\`, click **Load Temporary Add-on…**, and pick \`manifest.json\` from the unzipped folder. (For a permanent install, submit the zip to addons.mozilla.org.)"
+            echo "- **Firefox / Zen** — download \`github-plus-plus-firefox-$CUR.xpi\`, open \`about:addons\`, and choose **Install Add-on From File…** in the gear menu. The Mozilla-signed extension stays installed after restart."
+            echo "- The Firefox ZIP is unsigned and for temporary testing only. The source ZIP is for Mozilla review."
             echo
             if [ -n "$PREV" ]; then
               echo "**Full changelog**: ${{ github.server_url }}/${{ github.repository }}/compare/$PREV...$CUR"
@@ -94,11 +98,13 @@ jobs:
           } > RELEASE_NOTES.md
           cat RELEASE_NOTES.md
 
-      - name: Publish release
+      # Attach the Mozilla-signed XPI to the draft before publishing.
+      - name: Create release draft
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: ${{ steps.ver.outputs.tag }}
+          draft: true
           body_path: RELEASE_NOTES.md
           files: artifacts/*.zip
           fail_on_unmatched_files: true

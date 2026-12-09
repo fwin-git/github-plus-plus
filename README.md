@@ -29,12 +29,12 @@ You can change the tab position in **Options**.
 
 ## Download a build
 
-Download the Chrome or Firefox ZIP from the [latest release](https://github.com/fwin-git/github-plus-plus/releases/latest) and unzip it.
+Open the [latest release](https://github.com/fwin-git/github-plus-plus/releases/latest).
 
-- **Chrome, Edge, Brave:** open `chrome://extensions`, enable Developer mode, select **Load unpacked**, and choose the unzipped folder.
-- **Firefox, Zen:** open `about:debugging#/runtime/this-firefox`, select **Load Temporary Add-on…**, and choose `manifest.json` from the unzipped folder. This unsigned development build lasts until the browser closes.
+- **Chrome, Edge, Brave:** unzip the Chromium ZIP, open `chrome://extensions`, enable Developer mode, then choose **Load unpacked** and select the unzipped folder.
+- **Firefox, Zen:** if the release includes a signed `.xpi`, open `about:addons`, select **Install Add-on From File…** in the gear menu, and choose the XPI. It stays installed after restart. A release with only a Firefox ZIP is temporary-only; use the development steps below.
 
-For an update, load the new build and refresh your GitHub tabs.
+Install the newer file to update, then refresh your GitHub tabs.
 
 ## Install from source
 
@@ -49,11 +49,9 @@ npm run build
 
 ### Firefox and Zen
 
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Select **Load Temporary Add-on…**.
-3. Select `dist-firefox/manifest.json`.
+**Permanent local install:** run `npm run sign:firefox` with your Mozilla Add-ons API credentials set in your local shell. Install the resulting `.xpi` from `artifacts/` via `about:addons` → **Install Add-on From File…**. To upload for signing yourself, run `npm run package:firefox` instead. See the [installation guide](docs/installation.md#permanent-firefox-and-zen-from-source) for the first submission, locally modified builds, and versioning.
 
-The browser removes this temporary installation when it closes. A permanent Firefox installation requires a signed extension. See [Firefox installation details](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/).
+**Quick development test:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…**, and select `dist-firefox/manifest.json`. This does not survive a restart.
 
 ### Chrome, Edge, and Brave
 
